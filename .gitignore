@@ -1,0 +1,5 @@
+# Ignore developer-generated diffs of files, from
+# one date/version to another.
+# km; 2026-12-16
+diffs/
+
