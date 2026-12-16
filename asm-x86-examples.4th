@@ -11,6 +11,8 @@
 \       2004-10-21  fp examples; changed stack reg to ebx  km
 \       2004-10-22  complex number examples  km
 \	2004-10-26  further fpu instruction tests  km
+\       2006-03-13  changed BEGIN, to DO, in add-loop; added new examples for
+\                    BEGIN, ... WHILE, ... REPEAT, and use of LABELs and JMP, km
 
 include asm-x86.4th
 include dump
@@ -37,17 +39,50 @@ CODE add   ( n m -- sum | assembly code "+" )
 END-CODE
 
 
+\ Example of IF, ... THEN,  and  DO, ... LOOOP,
+
 CODE add-loop  ( n -- m | increment n by using a loop v times)
 	0 [ebx] eax mov,
 	v #@ ecx mov,	\ set loop count from v
 	CXNZ,
 	IF,
-	  BEGIN,
+	  DO,
 	    eax inc,
 	  LOOP,
 	  eax 0 [ebx] mov,
 	THEN,
 	0 # eax mov,    \ error code for kForth VM (0 = no error)	
+END-CODE
+
+
+\ Example of BEGIN, ... WHILE, ... REPEAT,
+
+CODE test1 ( -- | increment a counter 100 times and store in v)
+         0 # ecx mov,
+       100 # eax mov,
+       BEGIN,
+         eax ecx cmp,
+         <,
+       WHILE,
+         ecx     inc,
+       REPEAT,
+       ecx v #@  mov,
+       eax eax   xor,
+END-CODE
+
+\ Example of using a Label and JMP,
+
+CODE test2 ( -- | same as above but with explicit JMP, to a label )
+         0 # ecx mov,
+       100 # eax mov,
+Label: doagain
+         eax ecx cmp,
+	 <, IF,
+	   ecx   inc,
+	   doagain # jmp,
+	 THEN,
+	 ecx v #@    mov,
+	 eax eax     xor,
 END-CODE
 
 

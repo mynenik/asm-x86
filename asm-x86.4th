@@ -54,7 +54,22 @@
 \   2004-10-27  changed ASM-RESET to set default flags for WORD/DWORD 
 \                 based on MODE; added MACRO: and END-MACRO; reduced
 \                 CODE overhead slightly  KM
-\ 
+\   2006-02-11  removed operations in SIZED-CODE which were redundant or useless;
+\                 this should reduce CODE overhead significantly  KM 
+\   2006-03-02  changed SIZED-CODE so that CODE words generate inline calls and stack fixup,
+\                 which increases efficiency considerably  KM 
+\   2006-03-11  fixed problems with JMP, -- apparently coded on assumption of
+\		  16-bit mode causing relative jumps to mis-assemble for 32-bit  KM
+\   2006-03-13  modified BEGIN, to return address rather than offset, so its use
+\                 would be consistent with AGAIN, and REPEAT, ; 
+\                 added DO, with behavior of old BEGIN, for use with LOOP, ;
+\                 commented out UNTIL, and inserted corresponding code in LOOPx,
+\                 since UNTIL, should correspond to BEGIN, ;  KM
+\  2006-03-14  fixed a problem with order of computation in ASM-TO ;
+\                 fixed JMP to allow both short and long relative jumps for 32-bit mode ;
+\                 added CALL-CODE to allow CODE words to call other CODE words ;
+\                 added mixed integer/fp arithmetic and memory words (FIxx) KM 
+\   
 \ Version Specific Notes:
 \ ----------------------
 \
@@ -107,7 +122,8 @@ variable OUTPUT \ 0=memory, 1=blocks
 
 ( Assemble to memory -- ORG = start address, by default)
 
-: ASM-TO ( a -) DUP ORG  ASM0 !  0 >ASM !  0 OUTPUT ! ;
+\ : ASM-TO ( a -) DUP ORG  ASM0 !  0 >ASM !  0 OUTPUT ! ;
+: ASM-TO ( a -) DUP ASM0 !  0 >ASM ! ORG 0 OUTPUT ! ;
 : MEM-db! ( n ta -) ASM0 a@ + C! ;
 
 HEX
@@ -212,21 +228,20 @@ variable SRCSIZ \ size of 1st (source) operand; used for MOVZX,
 HEX
 ( Conditionals )
 
-: IF, ( opcode - a) db,  $' ( origin)  0 db, ( blank) ;
+: IF, ( opcode -- offset ) db,  $' ( origin)  0 db, ( blank) ;
 
-: WHILE, ( a1 opcode - a2 a1) IF, SWAP ;
+: WHILE, ( a1 opcode -- offset a1) IF, SWAP ;
 
-\ : NOT ( opcode - opcode') 1 XOR ; ( commented out by KM, 2001-10-23)
+: THEN, ( offset -- ) $' OVER 1+ - SWAP db! ;
 
-: THEN, ( a -) $' OVER 1+ - SWAP db! ;
-
-: ELSE, ( a - a') EB ( short jmp) db,
+: ELSE, ( offset -- offset') EB ( short jmp) db,
 	$' OVER - SWAP db!  $'  0 db, ;
 
-: BEGIN, ( - a) $' ;
+: BEGIN, ( -- a ) ( $') $ ;     \ changed for consistency with AGAIN, and REPEAT,  km2006-03-13
 
-: UNTIL, ( a opc -) db,  $'  1+ - db, ;
-( REPEAT, and AGAIN, defined after JMP, )
+\ : UNTIL, ( a opc -) db,  $'  1+ - db, ;
+ 
+( REPEAT, and AGAIN are defined after JMP, )
 
 : opc ( opcode -) ( - opcode) CREATE 1 ?allot C! DOES> C@ ;
 
@@ -240,9 +255,10 @@ E3 opc CXNZ,
 76 opc U>,  
 71 opc OV,
 
-: LOOP,   ( a -) E2 UNTIL, ;
-: LOOPZ,  ( a -) E1 UNTIL, ;
-: LOOPNZ, ( a -) E0 UNTIL, ;
+: DO,     ( -- offset )  $' ;
+: LOOP,   ( offset -- )  E2 db, $' 1+ - db, ;
+: LOOPZ,  ( offset -- )  E1 db, $' 1+ - db, ;
+: LOOPNZ, ( offset -- )  E0 db, $' 1+ - db, ;
 
 : FAR-JMP,  ( seg offset -)  EA db,  dc, dw,  ASM-RESET ;
 
@@ -690,15 +706,15 @@ HEX
 \ JMP
 HEX
 
-: JMP, ( various -) 140 F-GET  ( R or M intra-seg indirect)
+: JMP, ( various -) ( 140) 40  F-GET  ( R or M intra-seg indirect)
   if ( mem | reg -)  1REG?  if R>M then
     FF db,  20 OR modDISP,  \ 0 [BX] JMP,   DX JMP,
                            \ 3759 ) JMP,
   else  ( a) $ 1+ TCELL + -  ( relative)
-    DUP SHORT? if 1+ EB db, db, else E9 db, dc, then
+    DUP SHORT? if TCELL + 1- EB db, db, else E9 db, dc, then
   then  ASM-RESET  ;
 
-: LJMP, ( a -)  E9 db,  $'  TCELL + - dc, ;
+: LJMP, ( a -)  E9 db,  $'  TCELL + - dc, ; 
 : AGAIN, ( a -)  JMP, ;   
 : REPEAT, ( a a -) AGAIN, THEN, ;
 
@@ -860,6 +876,17 @@ F1 DE: FDIVRP,   \  ( -- | Intel Style:  1 = 0 / 1, pop )
 				THEN  ASM-RESET ;
 
 
+: FILD,    ( mem4 -- | push, 0 = mem4 )  DB db, modDISP, ASM-RESET ;
+: FIST,    ( mem4 -- | mem4 = 0 )        DB db, 10 OR modDISP, ASM-RESET ;
+: FISTP,   ( mem4 -- | mem4 = 0, pop)    DB db, 18 OR modDISP, ASM-RESET ;
+: FIDIV,   ( mem4 -- | 0 = 0 / mem4 )    DA db, 30 OR modDISP, ASM-RESET ;
+: FIDIVR,  ( mem4 -- | 0 = mem4 / 0 )    DA db, 38 OR modDISP, ASM-RESET ;
+: FIMUL,   ( mem4 -- | 0 = 0 * mem4 )    DA db, 08 OR modDISP, ASM-RESET ;
+: FIADD,   ( mem4 -- | 0 = 0 + mem4 )    DA db, modDISP, ASM-RESET ;
+: FISUB,   ( mem4 -- | 0 = 0 - mem4 )    DA db, 20 OR modDISP, ASM-RESET ;
+: FISUBR,  ( mem4 -- | 0 = mem4 - 0 )    DA db, 28 OR modDISP, ASM-RESET ;
+ 
+
 \ ----------------------------------------------------
 \ K. Myneni's extensions, 2001-10-23
 \ ----------------------------------------------------
@@ -890,14 +917,17 @@ DECIMAL
 VARIABLE CODE-STACK-PTR
 
 : SIZED-CODE ( n -- )
-	CREATE ?allot ASM-TO
-	  CODE-STACK-PTR #@ EBX MOV,  \ put TOS in EBX 	
+	CREATE IMMEDIATE ?allot ASM-TO
 	  TCELL # EBX ADD,
-	DOES> SP@ CODE-STACK-PTR ! 
-	  CALL 
-	  CODE-STACK-PTR a@ SP! ;
+	DOES> 
+	  POSTPONE LITERAL
+	  POSTPONE CALL               
+	  CODE-STACK-PTR 
+	  POSTPONE LITERAL
+	  POSTPONE a@ 
+	  POSTPONE SP! ;
 
-: END-CODE          
+: END-CODE       
 	EBX CODE-STACK-PTR #@ MOV,    \ update stack ptr
 	RET,
 	ASM-RESET ;
@@ -911,6 +941,11 @@ VARIABLE CODE-STACK-PTR
 : LARGE-CODE  LARGECODESIZE SIZED-CODE ;
 
 : CODE SMALL-CODE ; \ default for code provides 256 bytes
+
+: CALL-CODE ( -- | use to call another CODE word from inside a CODE word)
+    ' >BODY TCELL + 2+  \ skip prefix assembly code for advancing EBX
+    #   CALL,
+;
 
 \ CODE Macros
 
