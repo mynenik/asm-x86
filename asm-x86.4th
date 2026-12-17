@@ -1,4 +1,4 @@
-\ asm-x86.4th -- ANS Forth assembler (postfix)        21 Jan 2000  tcn
+\ asm-x86.4th -- ANS Forth assembler (postfix)
 \
 \ 32/16-bit Assembler for x86 processors
 \
@@ -69,7 +69,12 @@
 \                 fixed JMP to allow both short and long relative jumps for 32-bit mode ;
 \                 added CALL-CODE to allow CODE words to call other CODE words ;
 \                 added mixed integer/fp arithmetic and memory words (FIxx) KM 
-\   
+\  2007-01-07  modified "<reg>" and "reg": a) in "reg" the E and W flag bits are cleared
+\                 prior to calling "<reg>" so that byte and word register operands will
+\                 assemble properly; b) moved code to set the variable SRCSIZ which
+\                 is needed for the MOVSX, and MOVSZ, instructions from "<reg>" to
+\                 "reg" to avoid side effects from change a)  KM
+\
 \ Version Specific Notes:
 \ ----------------------
 \
@@ -245,7 +250,7 @@ HEX
 
 : opc ( opcode -) ( - opcode) CREATE 1 ?allot C! DOES> C@ ;
 
-73 opc CS,  
+73 opc CS,
 75 opc 0=,  
 79 opc 0<,  
 73 opc U<,  
@@ -265,7 +270,7 @@ E3 opc CXNZ,
 HEX
 
 : <reg> ( a - n)
-  #OPS @ 1 = if 101 F-GET  SRCSIZ ! then  1 #OPS +!
+  1 #OPS +!  
   DUP 8 RSHIFT  ( high byte)
   DUP 1 AND  1 XOR  2 LSHIFT  ( S flag = NOT of bit 1)
   OR F-SET
@@ -328,10 +333,14 @@ OCTAL
 : 8x  1x  300 SIB @ OR SIB ! ;
 
 
-
+HEX
 : reg ( 000a00ew00rrr000 -) ( - 0000000000rrr000)  CREATE 1 CELLS ?allot !
-	DOES> @ <reg> 1 #REGS +!  2 F-FLIP ( D)  ;
+  DOES>
+    #OPS @ 1 = if 101 F-GET  SRCSIZ ! then   \ needed for MOVSX, and MOVZX,
+    101 F-CLR
+    @ <reg> 1 #REGS +!  2 F-FLIP ( D)  ;
 
+OCTAL
 \  10000= A (accumulator)
 \    400= W (word)
 \ 200400= EW (dword)
