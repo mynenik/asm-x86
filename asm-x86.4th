@@ -77,6 +77,7 @@
 \  2009-05-24  added FSTPT, and FLDT, for storing and loading full width (10 byte) values
 \                 between the FPU register and memory  KM
 \  2009-09-26  removed definition of WITHIN  KM
+\  2009-10-05  re-enable use of wordlists; updated CODE, END-CODE, MACRO, and END-MACRO  KM
 \
 \ Version Specific Notes:
 \ ----------------------
@@ -99,8 +100,7 @@
 \      in which case the values may be changed. See asm-x86-test.4th
 \      for examples.
 
-\ ONLY FORTH DEFINITIONS
-\ VOCABULARY ASSEMBLER   ALSO ASSEMBLER DEFINITIONS
+ALSO ASSEMBLER DEFINITIONS
 
 BASE @
 HEX    
@@ -396,13 +396,12 @@ char W swap c!
 
 : .F ( -)
   BASE @ HEX
-  DWORD? if [char] E else [char] - then EMIT BL EMIT
+  DWORD? if [char] E else [char] - then EMIT 20 EMIT
   80  8 0 DO  DUP F-GET  if F$ I + C@  else [char] -  then
              EMIT 1 RSHIFT LOOP DROP
   #REGS @ 3 U.R  ."  regs  "
   1  SIB @ 6 RSHIFT  LSHIFT  1 U.R  ." x  DISP=" DISP @ u.
   BASE !  cr ;
-
 
 : R>M ( reg - r/m)  3 RSHIFT ;
 
@@ -932,6 +931,7 @@ DECIMAL
 VARIABLE CODE-STACK-PTR
 
 : SIZED-CODE ( n -- )
+        ALSO ASSEMBLER
 	CREATE IMMEDIATE ?allot ASM-TO
 	  TCELL # EBX ADD,
 	DOES> 
@@ -945,8 +945,14 @@ VARIABLE CODE-STACK-PTR
 : END-CODE       
 	EBX CODE-STACK-PTR #@ MOV,    \ update stack ptr
 	RET,
-	ASM-RESET ;
+	ASM-RESET PREVIOUS ;
 
+: CALL-CODE ( -- | use to call another CODE word from inside a CODE word)
+    ' >BODY TCELL + 2+  \ skip prefix assembly code for advancing EBX
+    #   CALL,
+;
+
+ALSO FORTH DEFINITIONS
 
 \ These words provide control of allocated memory for code definitions
   
@@ -957,21 +963,21 @@ VARIABLE CODE-STACK-PTR
 
 : CODE SMALL-CODE ; \ default for code provides 256 bytes
 
-: CALL-CODE ( -- | use to call another CODE word from inside a CODE word)
-    ' >BODY TCELL + 2+  \ skip prefix assembly code for advancing EBX
-    #   CALL,
-;
-
 \ CODE Macros
 
 : MACRO: ( -- | define a macro)
+        ALSO ASSEMBLER
 	CREATE TINYCODESIZE CELL+ ?allot CELL+ ASM-TO
 	DOES> ( a -- )
 	  DUP @ SWAP CELL+ SWAP
 	  0 ?DO DUP C@ db, 1+ LOOP DROP ;
 
 : END-MACRO ( -- | end of the macro)
-        >ASM @ ASM0 a@ 1 CELLS - ! ASM-RESET ;
-	
+        >ASM @ ASM0 a@ 1 CELLS - ! ASM-RESET 
+        PREVIOUS ;
+
+PREVIOUS
+PREVIOUS
+
 BASE !
 
