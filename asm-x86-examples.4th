@@ -13,6 +13,7 @@
 \	2004-10-26  further fpu instruction tests  km
 \       2006-03-13  changed BEGIN, to DO, in add-loop; added new examples for
 \                    BEGIN, ... WHILE, ... REPEAT, and use of LABELs and JMP, km
+\       2009-05-24  added cpu info words  km
 
 include asm-x86.4th
 include dump
@@ -106,6 +107,35 @@ CODE mul ( n m -- prod | assembly code "*" )
          0 # eax mov,
 END-CODE
 
+\ -------------- CPU Info -------------------------------------
+BASE @
+HEX
+\ data from call to the cpu info words is returned in cpuid_buf
+create cpuid_buf 10 allot  
+
+CODE cpu_vendor_id ( -- )
+	0 # eax mov, 
+	ebx push, 
+	0f db, a2 db, 
+	ebx cpuid_buf #@ mov,
+	edx cpuid_buf TCELL + #@ mov,
+	ecx cpuid_buf TCELL 2* + #@ mov,
+	ebx pop, 
+	0 # eax mov, 
+END-CODE
+
+CODE cpu_processor_info ( -- )
+	1 # eax mov, 
+	ebx push, 
+	0f db, a2 db, 
+	eax cpuid_buf #@ mov,             \ cpu family
+	edx cpuid_buf TCELL + #@ mov,     \ feature flags 
+	ecx cpuid_buf TCELL 2* +  #@ mov, \ feature flags
+	ebx cpuid_buf TCELL 3 * + #@ mov, \ additional feature info     
+	ebx pop, 
+	0 # eax mov, 
+END-CODE
+BASE !
      
 \ ----------- Floating Point Examples ---------------
 
@@ -147,6 +177,7 @@ CODE f-pi ( f1 -- f2 | f2 = f1 - pi )
      fsubp,
      0 [ebx] fstp,
 END-CODE
+
 
 \ -------------- FPU Control, Environment, and Status -------
 

@@ -74,6 +74,9 @@
 \                 assemble properly; b) moved code to set the variable SRCSIZ which
 \                 is needed for the MOVSX, and MOVSZ, instructions from "<reg>" to
 \                 "reg" to avoid side effects from change a)  KM
+\  2009-05-24  added FSTPT, and FLDT, for storing and loading full width (10 byte) values
+\                 between the FPU register and memory  KM
+\  2009-09-26  removed definition of WITHIN  KM
 \
 \ Version Specific Notes:
 \ ----------------------
@@ -95,11 +98,6 @@
 \      dropped, or the number of stack items can remain unchanged 
 \      in which case the values may be changed. See asm-x86-test.4th
 \      for examples.
-
-  
-: WITHIN ( n n1 n2 -- flag | is n1 <= n < n2?)
-	OVER - >R - R> U< ;
-
 
 \ ONLY FORTH DEFINITIONS
 \ VOCABULARY ASSEMBLER   ALSO ASSEMBLER DEFINITIONS
@@ -876,6 +874,11 @@ F1 DE: FDIVRP,   \  ( -- | Intel Style:  1 = 0 / 1, pop )
                                 ELSE  D9 fsize @ OR db, modDISP, 
 				THEN  ASM-RESET ;
 
+: FLDT,    ( st/mem10r ) st? 0= IF    C7 AND D9 db, db, 
+                                ELSE  DB db, 28 OR modDISP, 
+				THEN  ASM-RESET ;
+
+
 : FST,     ( st/mem -- ) st? 0= IF     7 AND D0 OR DD db, db, 
                                 ELSE  D9 fsize @ OR db, 10 OR modDISP, 
 				THEN  ASM-RESET ;
@@ -884,6 +887,9 @@ F1 DE: FDIVRP,   \  ( -- | Intel Style:  1 = 0 / 1, pop )
                                 ELSE  D9 fsize @ OR db, 18 OR modDISP, 
 				THEN  ASM-RESET ;
 
+: FSTPT,    ( st/mem10r -- ) st? 0= IF   C7 AND DD db, db, 
+                                ELSE  DB db, 38 OR modDISP, 
+				THEN  ASM-RESET ;
 
 : FILD,    ( mem4 -- | push, 0 = mem4 )  DB db, modDISP, ASM-RESET ;
 : FIST,    ( mem4 -- | mem4 = 0 )        DB db, 10 OR modDISP, ASM-RESET ;
