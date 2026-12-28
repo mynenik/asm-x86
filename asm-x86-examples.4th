@@ -15,10 +15,10 @@
 \                    BEGIN, ... WHILE, ... REPEAT, and use of LABELs and JMP, km
 \       2009-05-24  added cpu info words  km
 
-include modules.fs
-include syscalls.4th
-include mc.4th
-include asm-x86.4th
+include modules
+include syscalls
+include mc
+include asm-x86
 include dump
 
 : SEE-CODE ( "name" -- ) ' >MC-Code 256 DUMP ;
