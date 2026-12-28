@@ -21,8 +21,8 @@ include mc.4th
 include asm-x86.4th
 include dump
 
-: SEE ( "name" -- ) ' >BODY 256 DUMP ;
-\ : CODE TINY-CODE ;
+: SEE-CODE ( "name" -- ) ' >BODY a@ 256 DUMP ;
+
 variable v
 
 CODE adrop ( n -- | drop an item from the Forth stack using assembly code )
