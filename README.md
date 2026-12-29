@@ -2,11 +2,20 @@
 **asm-x86** is a 32-bit postfix assembler for x86 written
 in ANS Forth (Forth-94).
 
-Original version by Thomas Novelli, 1999--2000: `asm.f` (Initial Commit)
+Original version by Thomas Novelli, 1999--2000: `asm.f`
 Based on the assembler from Pygmy Forth, by Frank Sergeant.
+The **Initial Commit** in this repository provides the original
+`asm.f`.
 
-`asm.f` was adopted, renamed as `asm-x86.4th`, and extended by Krishna Myneni,
-for use in kForth-32/Win32.
+In 2004, `asm.f` was adopted, renamed as `asm-x86.4th`, and
+extended by Krishna Myneni for use in kForth-32/Win32. 
+
+**asm-x86** was maintained within the kForth repositories until 
+2026, when it became a separate project with its own `git` 
+repository. The **asm-x86** repo serves as upstream for kForth, 
+and for any other 32-bit ANS Forths which choose to provide the
+assembler. A porting guide for other Forths will be given in 
+the **asm-x86 User's Guide**. 
 
 
 ## LICENSE
@@ -28,6 +37,7 @@ following files into the kForth environment:
     `mc.4th`        Machine code buffer paged-allocation for x86 protected mode
     `asm-x86.4th`   **asm-x86** assembler
 
+
 ## Documentation
 
 The **asm-x86 User's Guide**, a comprehensive document describing the
@@ -35,7 +45,7 @@ The **asm-x86 User's Guide**, a comprehensive document describing the
 Additionally, the User's Guide will provide details on porting **asm-x86**
 for use in other 32-bit ANS-compatible Forth systems. 
 
-## Assembler Definition Examples
+## Assembler Examples
 
     `asm-x86-examples.4th`  Simple examples for testing `asm-x86`
     `crc-32-x86.4th`        32-bit CRC checksum example
