@@ -181,12 +181,15 @@ END-CODE
 \ -------------- FPU Control, Environment, and Status -------
 
 CREATE fpu-control       2 ALLOT
-CREATE fpu-env          14 ALLOT
-CREATE fpu-state       100 ALLOT
+CREATE fpu-env          28 ALLOT
+CREATE fpu-state       108 ALLOT
 
 CODE save-fpu
 	fpu-state #@  fsave,
-	fpu-state #@  frstor,	
+END-CODE
+
+CODE restore-fpu
+        fpu-state #@  frstor,
 END-CODE
 
 CODE test-fpu-control
@@ -253,13 +256,30 @@ CODE z*  ( z1 z2 -- z3 | multiply two complex numbers from top of Forth stack )
 END-CODE
 
 
-\ Following does not work yet. There is a problem in adding
-\   new items to the top of the stack with the current interface
-\   -- km 2004-10-20
+\ Caveat about CODE words returning values on the data stack
+\ in kforth32 
+\
+\   CODE words do not know about or manipulate the type stack.
+\   While the data stack and type stack pointers are guaranteed
+\   to be aligned upon return from CODE words, the run-time 
+\   metadata on the type stack is not guaranteed to be correct
+\   if return value cells do not have a type matching the type
+\   upon entry.
+\
+\   When incorrect type value(s) becomes an issue, the recommended 
+\   methods are to:
+\
+\     1)  pass the address of a data structure to the CODE word
+\         to return data in the structure.
+\
+\     2)  use a post-processing Forth word to store return values
+\         in a structure.
+\
+\  This caveat does not apply to kforth32-fast, which does not
+\  use a runtime type stack.
 
 CODE put-num ( ... -- ... 123 | put number 123 on stack)
 	4 #  ebx sub,
 	123 # 0 [ebx] mov,
 END-CODE
-
 
