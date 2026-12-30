@@ -175,7 +175,7 @@ HEX
 \ For debugging - show assembly buffer:
 \ TBD: only works w/ memory right now
 
-\ : SHOW ( -) ASM0 @  $'  DUMP ;
+: SHOW ( -- ) ASM0 a@  $'  DUMP ;
 
 
 
